@@ -22,6 +22,10 @@ export const siteConfig = {
     region: "Uasin Gishu County, Kenya",
   },
   whatsapp: "https://wa.me/254741884833",
+  // Header/footer chat buttons open WhatsApp with this message already typed.
+  whatsappBooking: `https://wa.me/254741884833?text=${encodeURIComponent(
+    "Hello, I would like to inquire about booking a room at White Castle?"
+  )}`,
   // Used for local-business structured data and the embedded map.
   geo: {
     latitude: 0.518402,

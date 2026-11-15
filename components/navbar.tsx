@@ -56,7 +56,7 @@ export function Navbar() {
             size="lg"
             className="h-11 rounded-full border-white/40 bg-transparent px-5 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
           >
-            <a href={siteConfig.whatsapp} target="_blank" rel="noreferrer">
+            <a href={siteConfig.whatsappBooking} target="_blank" rel="noreferrer">
               <WhatsappIcon />
               WhatsApp
             </a>
@@ -110,7 +110,7 @@ export function Navbar() {
                 size="lg"
                 className="h-11 rounded-full border-white/40 bg-transparent px-5 text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
               >
-                <a href={siteConfig.whatsapp} target="_blank" rel="noreferrer">
+                <a href={siteConfig.whatsappBooking} target="_blank" rel="noreferrer">
                   <WhatsappIcon />
                   WhatsApp
                 </a>

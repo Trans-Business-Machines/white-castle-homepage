@@ -53,7 +53,7 @@ export function Footer() {
               size="lg"
               className="mt-6 h-12 rounded-full px-7 text-base font-semibold"
             >
-              <a href={siteConfig.whatsapp} target="_blank" rel="noreferrer">
+              <a href={siteConfig.whatsappBooking} target="_blank" rel="noreferrer">
                 <WhatsappIcon />
                 Chat on WhatsApp
               </a>
