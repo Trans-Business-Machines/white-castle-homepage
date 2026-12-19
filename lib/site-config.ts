@@ -3,6 +3,10 @@ import SingleRoom from "@/public/assets/images/single-room.jpg"
 import ConferenceHall from "@/public/assets/images/conference-setup.jpg"
 import { type StayCardProps } from "@/components/stay-card"
 
+/**
+ * Public business details used across the site, embedded map and structured data.
+ * Keep contact details, location and hours in sync with the motel's listings.
+ */
 export const siteConfig = {
   name: "White Castle",
   fullName: "White Castle Motel",
