@@ -1,6 +1,33 @@
-# Next.js template
+# White Castle Motel — Website
 
-This is a Next.js template with shadcn/ui.
+Public marketing and booking website for **White Castle Motel, Eldoret**.
+
+## Tech stack
+
+- **Next.js 16** (App Router) and **React 19**
+- **TypeScript**
+- **Tailwind CSS v4** with shadcn/ui components
+- **TanStack Query** for client data fetching
+
+## Getting started
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Create a production build |
+| `npm run start` | Serve the production build |
+| `npm run typecheck` | Run the TypeScript checker |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format TypeScript and TSX files with Prettier |
 
 ## SEO
 
@@ -26,20 +53,16 @@ Environment variables:
 When the phone number, address, room count or check-in times change, update
 `lib/site-config.ts` so the JSON-LD stays accurate.
 
-## Adding components
+## UI components
 
-To add components to your app, run the following command:
+Add shadcn/ui components with:
 
 ```bash
 npx shadcn@latest add button
 ```
 
-This will place the ui components in the `components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
+This places the primitives in `components/ui/`. Import components using the `@/` alias:
 
 ```tsx
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/ui/button"
 ```
