@@ -528,6 +528,12 @@ export function BookingForm({
               </div>
             </div>
 
+            <p className="text-sm text-brand-ink">
+              Room rates include one adult. Each additional adult is charged
+              the room&apos;s extra-person rate and counts toward its maximum
+              occupancy.
+            </p>
+
             <div>
               <span className={labelClass}>Meal plan</span>
               <Controller
