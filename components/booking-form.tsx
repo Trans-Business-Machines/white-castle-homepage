@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { BookingPricePreview } from "@/components/booking-price-preview"
 import { siteConfig } from "@/lib/site-config"
 import {
   ADULT_OPTIONS,
@@ -35,6 +36,8 @@ import {
 } from "@/lib/schemas/booking"
 import { useUnits } from "@/hooks/useUnits"
 import { useBookingEnquiry } from "@/hooks/useBookingEnquiry"
+import { useBookingQuote } from "@/hooks/useBookingQuote"
+import type { BookingQuotePayload } from "@/lib/types"
 import { getApiErrorMessage } from "@/lib/api/errors"
 import {
   formatRate,
@@ -186,6 +189,8 @@ export function BookingForm({
   const checkIn = useWatch({ control, name: "checkIn" })
   const checkOut = useWatch({ control, name: "checkOut" })
   const adults = useWatch({ control, name: "adults" })
+  const childrenUnder5 = useWatch({ control, name: "childrenUnder5" })
+  const children6To12 = useWatch({ control, name: "children6To12" })
   const mealPlan = useWatch({ control, name: "mealPlan" })
   const currency = useWatch({ control, name: "currency" })
   const selectedRoomId = useWatch({ control, name: "roomId" })
@@ -200,6 +205,39 @@ export function BookingForm({
     checkIn && checkOut && checkOut > checkIn
       ? differenceInCalendarDays(checkOut, checkIn)
       : undefined
+
+  const quotePayload = React.useMemo<BookingQuotePayload | null>(() => {
+    if (!selectedRoomId || !checkIn || !checkOut || checkOut <= checkIn) {
+      return null
+    }
+    const adultCount = Number(adults)
+    const under5 = Number(childrenUnder5)
+    const six12 = Number(children6To12)
+    if (!Number.isInteger(adultCount) || adultCount < 1) return null
+    if (!Number.isInteger(under5) || under5 < 0) return null
+    if (!Number.isInteger(six12) || six12 < 0) return null
+    return {
+      room_id: selectedRoomId,
+      check_in_date: format(checkIn, "yyyy-MM-dd"),
+      check_out_date: format(checkOut, "yyyy-MM-dd"),
+      adults: adultCount,
+      children_under_5: under5,
+      children_6_to_12: six12,
+      meal_plan: mealPlan,
+      currency: currency ?? DEFAULT_CURRENCY,
+    }
+  }, [
+    selectedRoomId,
+    checkIn,
+    checkOut,
+    adults,
+    childrenUnder5,
+    children6To12,
+    mealPlan,
+    currency,
+  ])
+
+  const quote = useBookingQuote(quotePayload)
 
   // Warn if the selected room doesn't have a rate for the chosen meal plan
   const breakfastUnavailable = Boolean(
@@ -576,6 +614,16 @@ export function BookingForm({
                 />
               ) : null}
             </div>
+
+            {quotePayload ? (
+              <BookingPricePreview
+                quote={quote.data}
+                isPending={quote.isPending}
+                isError={quote.isError}
+                error={quote.error}
+                onRetry={() => void quote.refetch()}
+              />
+            ) : null}
 
             <div>
               <label htmlFor="message" className={labelClass}>
