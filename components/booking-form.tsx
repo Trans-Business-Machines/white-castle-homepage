@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { BookingPricePreview } from "@/components/booking-price-preview"
+import { RoomCombobox } from "@/components/room-combobox"
 import { siteConfig } from "@/lib/site-config"
 import {
   ADULT_OPTIONS,
@@ -41,9 +42,7 @@ import type { BookingQuotePayload } from "@/lib/types"
 import { getApiErrorMessage } from "@/lib/api/errors"
 import {
   formatRate,
-  formatRoomType,
   getPlanRate,
-  getStatusMeta,
   isBookable,
   mealPlanSurcharge,
 } from "@/lib/units"
@@ -434,39 +433,27 @@ export function BookingForm({
                 control={control}
                 name="roomId"
                 render={({ field }) => (
-                  <Select
+                  <RoomCombobox
+                    id="roomId"
+                    ariaLabel="Room"
                     value={field.value}
-                    onValueChange={(value) => {
+                    onChange={(value) => {
                       field.onChange(value)
                       if (childRoomId === value) {
                         setValue("childRoomId", "")
                       }
                     }}
+                    onBlur={field.onBlur}
+                    rooms={units}
+                    loading={unitsPending || unitsFailed}
                     disabled={unitsPending || unitsFailed}
-                  >
-                    <SelectTrigger
-                      aria-label="Room"
-                      aria-invalid={Boolean(errors.roomId)}
-                      className={triggerClass}
-                    >
-                      <SelectValue placeholder={roomPlaceholder} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {units?.map((unit) => {
-                        const { label, bookable } = getStatusMeta(unit.status)
-                        return (
-                          <SelectItem
-                            key={unit.room_id}
-                            value={unit.room_id}
-                            disabled={!bookable}
-                          >
-                            {`Room ${unit.room_number} - ${formatRoomType(unit.room_type)}`}
-                            {bookable ? null : ` (${label})`}
-                          </SelectItem>
-                        )
-                      })}
-                    </SelectContent>
-                  </Select>
+                    invalid={Boolean(errors.roomId)}
+                    describedBy={
+                      errors.roomId ? "roomId-error" : undefined
+                    }
+                    className={triggerClass}
+                    placeholder={roomPlaceholder}
+                  />
                 )}
               />
               <FieldError
@@ -620,37 +607,30 @@ export function BookingForm({
                   control={control}
                   name="childRoomId"
                   render={({ field }) => (
-                    <Select
-                      value={field.value || "none"}
-                      onValueChange={(value) => {
-                        const next = value === "none" ? "" : value
-                        field.onChange(next)
-                        if (next) {
+                    <RoomCombobox
+                      id="childRoomId"
+                      ariaLabel="Separate child room"
+                      value={field.value}
+                      onChange={(value) => {
+                        field.onChange(value)
+                        if (value) {
                           setValue("childRoomChildren", "1")
                           clearErrors("childRoomId")
                           clearErrors("childRoomChildren")
                         }
                       }}
+                      onBlur={field.onBlur}
+                      rooms={childRoomOptions}
+                      loading={unitsPending || unitsFailed}
                       disabled={unitsPending || unitsFailed}
-                    >
-                      <SelectTrigger
-                        aria-label="Separate child room"
-                        aria-invalid={Boolean(errors.childRoomId)}
-                        className={triggerClass}
-                      >
-                        <SelectValue placeholder="No separate child room" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">
-                          No separate child room
-                        </SelectItem>
-                        {childRoomOptions.map((unit) => (
-                          <SelectItem key={unit.room_id} value={unit.room_id}>
-                            {`Room ${unit.room_number} - ${formatRoomType(unit.room_type)}`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      invalid={Boolean(errors.childRoomId)}
+                      describedBy={
+                        errors.childRoomId ? "childRoomId-error" : undefined
+                      }
+                      className={triggerClass}
+                      placeholder="No separate child room"
+                      noneLabel="No separate child room"
+                    />
                   )}
                 />
                 <FieldError message={errors.childRoomId?.message} />
