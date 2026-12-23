@@ -26,8 +26,12 @@ export const bookingSchema = z
     checkIn: z.date({ error: "Pick a check-in date" }),
     checkOut: z.date({ error: "Pick a check-out date" }),
     adults: z.enum(["1", "2", "3", "4", "5", "6"] as const, { error: "Choose how many adults" }),
-    childrenUnder5: childCount("children under 5"),
+    childrenUnder5: childCount("children aged 0–5"),
     children6To12: childCount("children aged 6–12"),
+    childRoomId: z.string(),
+    childRoomChildren: z
+      .string()
+      .regex(/^\d+$/, "Choose how many children stay in the separate room."),
     mealPlan: z.enum(MEAL_PLAN_OPTIONS, { error: "Choose a meal plan" }),
     currency: z.enum(CURRENCY_OPTIONS, { error: "Choose residency" }),
     message: z
@@ -39,6 +43,22 @@ export const bookingSchema = z
   .refine((values) => values.checkOut > values.checkIn, {
     error: "Check-out must be after check-in",
     path: ["checkOut"],
+  })
+  .superRefine((values, ctx) => {
+    if (values.childRoomId && Number(values.childRoomChildren) < 1) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Choose at least one child for the separate room.",
+        path: ["childRoomChildren"],
+      })
+    }
+    if (values.childRoomId && values.childRoomId === values.roomId) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Choose a different room for the children.",
+        path: ["childRoomId"],
+      })
+    }
   })
 
 export type BookingValues = z.infer<typeof bookingSchema>

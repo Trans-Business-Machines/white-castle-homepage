@@ -36,6 +36,8 @@ export interface BookingEnquiryPayload {
   adults: number
   children_under_5: number
   children_6_to_12: number
+  child_room_id: string | null
+  child_room_children_6_to_12: number
   guest_name: string
   guest_phone: string
   guest_email?: string
@@ -52,8 +54,16 @@ export interface BookingQuotePayload {
   adults: number
   children_under_5: number
   children_6_to_12: number
+  child_room_id: string | null
+  child_room_children_6_to_12: number
   meal_plan: MealPlan
   currency: BookingCurrency
+}
+
+/** Configurable child-room pricing policy from `GET /bookings/child-policy`. */
+export interface ChildPolicy {
+  child_room_rate_percentage: number
+  child_room_max_children: number
 }
 
 /** Price breakdown returned by `POST /bookings/quote`. */
@@ -75,11 +85,21 @@ export interface BookingQuote {
   plan_rate_per_night: number
   plan_total: number
   meal_plan_surcharge: number
+  children_sharing_total: number
   children_total: number
   extra_adults: number
   extra_adult_rate_per_night: number
   extra_adults_total: number
   extra_charges: number
+  child_room_id: string | null
+  child_room_number: string | null
+  child_room_type: string | null
+  child_room_max_children: number
+  child_room_children_6_to_12: number
+  child_room_rate_percentage: number
+  child_room_plan_rate_per_night: number
+  child_room_meal_plan_surcharge: number
+  child_room_total: number
   total_amount: number
   deposit_percentage: number
   deposit_amount: number

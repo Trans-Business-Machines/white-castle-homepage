@@ -36,7 +36,7 @@ import {
 } from "@/lib/schemas/booking"
 import { useUnits } from "@/hooks/useUnits"
 import { useBookingEnquiry } from "@/hooks/useBookingEnquiry"
-import { useBookingQuote } from "@/hooks/useBookingQuote"
+import { useBookingQuote, useChildPolicy } from "@/hooks/useBookingQuote"
 import type { BookingQuotePayload } from "@/lib/types"
 import { getApiErrorMessage } from "@/lib/api/errors"
 import {
@@ -154,6 +154,7 @@ export function BookingForm({
     isPending: unitsPending,
     isError: unitsFailed,
   } = useUnits()
+  const childPolicy = useChildPolicy()
   const enquiry = useBookingEnquiry()
 
   const {
@@ -161,6 +162,8 @@ export function BookingForm({
     register,
     handleSubmit,
     reset,
+    setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<BookingValues>({
     resolver: zodResolver(bookingSchema),
@@ -174,6 +177,8 @@ export function BookingForm({
         adults: adultsParam && isAdultOption(adultsParam) ? adultsParam : "1",
         childrenUnder5: "0",
         children6To12: "0",
+        childRoomId: "",
+        childRoomChildren: "1",
         mealPlan:
           mealPlanParam && isMealPlan(mealPlanParam)
             ? mealPlanParam
@@ -191,6 +196,8 @@ export function BookingForm({
   const adults = useWatch({ control, name: "adults" })
   const childrenUnder5 = useWatch({ control, name: "childrenUnder5" })
   const children6To12 = useWatch({ control, name: "children6To12" })
+  const childRoomId = useWatch({ control, name: "childRoomId" })
+  const childRoomChildren = useWatch({ control, name: "childRoomChildren" })
   const mealPlan = useWatch({ control, name: "mealPlan" })
   const currency = useWatch({ control, name: "currency" })
   const selectedRoomId = useWatch({ control, name: "roomId" })
@@ -210,12 +217,17 @@ export function BookingForm({
     if (!selectedRoomId || !checkIn || !checkOut || checkOut <= checkIn) {
       return null
     }
+    if (childRoomId && childRoomId === selectedRoomId) return null
     const adultCount = Number(adults)
     const under5 = Number(childrenUnder5)
     const six12 = Number(children6To12)
+    const childRoomCount = Number(childRoomChildren)
     if (!Number.isInteger(adultCount) || adultCount < 1) return null
     if (!Number.isInteger(under5) || under5 < 0) return null
     if (!Number.isInteger(six12) || six12 < 0) return null
+    if (childRoomId && (!Number.isInteger(childRoomCount) || childRoomCount < 1)) {
+      return null
+    }
     return {
       room_id: selectedRoomId,
       check_in_date: format(checkIn, "yyyy-MM-dd"),
@@ -223,6 +235,8 @@ export function BookingForm({
       adults: adultCount,
       children_under_5: under5,
       children_6_to_12: six12,
+      child_room_id: childRoomId || null,
+      child_room_children_6_to_12: childRoomId ? childRoomCount : 0,
       meal_plan: mealPlan,
       currency: currency ?? DEFAULT_CURRENCY,
     }
@@ -233,6 +247,8 @@ export function BookingForm({
     adults,
     childrenUnder5,
     children6To12,
+    childRoomId,
+    childRoomChildren,
     mealPlan,
     currency,
   ])
@@ -251,6 +267,17 @@ export function BookingForm({
     : unitsFailed
       ? "Rooms unavailable — use WhatsApp"
       : "Choose a room"
+  const childRoomOptions = (units ?? []).filter(
+    (unit) => unit.room_id !== selectedRoomId && isBookable(unit)
+  )
+  const maxChildRoomChildren = Math.max(
+    1,
+    Math.min(6, childPolicy.data?.child_room_max_children ?? 2)
+  )
+  const childRoomCountOptions = Array.from(
+    { length: maxChildRoomChildren },
+    (_, index) => String(index + 1)
+  )
 
   // The submit button unmounts on success, so move focus to the confirmation
   // rather than letting it fall back to <body>.
@@ -267,6 +294,10 @@ export function BookingForm({
         adults: Number(values.adults),
         children_under_5: Number(values.childrenUnder5),
         children_6_to_12: Number(values.children6To12),
+        child_room_id: values.childRoomId || null,
+        child_room_children_6_to_12: values.childRoomId
+          ? Number(values.childRoomChildren)
+          : 0,
         guest_name: values.fullName,
         guest_phone: values.phone,
         guest_email: values.email,
@@ -405,7 +436,12 @@ export function BookingForm({
                 render={({ field }) => (
                   <Select
                     value={field.value}
-                    onValueChange={field.onChange}
+                    onValueChange={(value) => {
+                      field.onChange(value)
+                      if (childRoomId === value) {
+                        setValue("childRoomId", "")
+                      }
+                    }}
                     disabled={unitsPending || unitsFailed}
                   >
                     <SelectTrigger
@@ -511,7 +547,7 @@ export function BookingForm({
 
               <div>
                 <span className={labelClass}>
-                  Children under 5{" "}
+                  Children 0–5 (sharing){" "}
                   <span className="text-sm font-normal text-brand-hint">(free)</span>
                 </span>
                 <Controller
@@ -520,7 +556,7 @@ export function BookingForm({
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger
-                        aria-label="Children under 5"
+                        aria-label="Children aged 0 to 5"
                         className={triggerClass}
                       >
                         <SelectValue />
@@ -539,8 +575,10 @@ export function BookingForm({
 
               <div>
                 <span className={labelClass}>
-                  Children 6–12{" "}
-                  <span className="text-sm font-normal text-brand-hint">(50% of plan rate)</span>
+                  Children 6–12 (sharing){" "}
+                  <span className="text-sm font-normal text-brand-hint">
+                    (extra-person rate)
+                  </span>
                 </span>
                 <Controller
                   control={control}
@@ -548,7 +586,7 @@ export function BookingForm({
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger
-                        aria-label="Children aged 6 to 12"
+                        aria-label="Children aged 6 to 12 sharing the room"
                         className={triggerClass}
                       >
                         <SelectValue />
@@ -567,10 +605,99 @@ export function BookingForm({
             </div>
 
             <p className="text-sm text-brand-ink">
-              Room rates include one adult. Each additional adult is charged
-              the room&apos;s extra-person rate and counts toward its maximum
-              occupancy.
+              Room rates include one adult. Extra adults and children 6–12
+              sharing the room pay the flat extra-person rate; children 0–5
+              sharing are free. Maximum occupancy counts everyone sharing the
+              room.
             </p>
+
+            <div className="grid gap-4 rounded-xl border border-brand-line bg-background/70 p-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <span className={labelClass}>
+                  Separate child room (optional)
+                </span>
+                <Controller
+                  control={control}
+                  name="childRoomId"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || "none"}
+                      onValueChange={(value) => {
+                        const next = value === "none" ? "" : value
+                        field.onChange(next)
+                        if (next) {
+                          setValue("childRoomChildren", "1")
+                          clearErrors("childRoomId")
+                          clearErrors("childRoomChildren")
+                        }
+                      }}
+                      disabled={unitsPending || unitsFailed}
+                    >
+                      <SelectTrigger
+                        aria-label="Separate child room"
+                        aria-invalid={Boolean(errors.childRoomId)}
+                        className={triggerClass}
+                      >
+                        <SelectValue placeholder="No separate child room" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">
+                          No separate child room
+                        </SelectItem>
+                        {childRoomOptions.map((unit) => (
+                          <SelectItem key={unit.room_id} value={unit.room_id}>
+                            {`Room ${unit.room_number} - ${formatRoomType(unit.room_type)}`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError message={errors.childRoomId?.message} />
+              </div>
+
+              {childRoomId ? (
+                <div className="grid content-start gap-2">
+                  <span className={labelClass}>
+                    Children 6–12 in separate room
+                  </span>
+                  <Controller
+                    control={control}
+                    name="childRoomChildren"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger
+                          aria-label="Children aged 6 to 12 in separate room"
+                          aria-invalid={Boolean(errors.childRoomChildren)}
+                          className={triggerClass}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {childRoomCountOptions.map((option) => (
+                            <SelectItem key={option} value={option}>
+                              {option}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FieldError message={errors.childRoomChildren?.message} />
+                </div>
+              ) : null}
+
+              <p className="text-sm text-brand-ink sm:col-span-2">
+                Children 6–12 in a separate room are charged{" "}
+                {childPolicy.data?.child_room_rate_percentage ?? 50}% of that
+                room&apos;s plan rate per child, up to{" "}
+                {childPolicy.data?.child_room_max_children ?? 2} per room.
+                Children 0–5 must share the parent&apos;s room.
+              </p>
+            </div>
 
             <div>
               <span className={labelClass}>Meal plan</span>
